@@ -2,7 +2,7 @@ import { User } from "@prisma/client";
 import * as jwt from "jsonwebtoken";
 import { InternalError } from "../errors/baseError";
 
-export function IssueAccessToken(user: User) {
+export function issueAccessToken(user: User) {
   const id = user.id;
 
   const payload = { userId: id };

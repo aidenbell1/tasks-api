@@ -1,15 +1,14 @@
 import "dotenv/config";
 import express from "express";
 import { prisma } from "./lib/prisma";
-import { register } from "./routes/auth";
+import { register, login } from "./routes/auth";
 import { serializeUser } from "./utils/userSerializer";
 import {
   ValidationError,
   ConflictError,
   InternalError,
+  AuthError,
 } from "./errors/baseError";
-import { User } from "@prisma/client";
-import { AuthResponse } from "./types/AuthResponse";
 
 const app = express();
 app.use(express.json());
@@ -52,7 +51,40 @@ app.post("/register", async (req, res) => {
     } else {
       res.status(500).json({ err: "Internal server error" });
     }
+    return;
+  }
+});
 
+app.post("/login", async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    res.status(400).json({ err: "One or more fields missing" });
+    return;
+  }
+
+  if (typeof email !== "string" || typeof password !== "string") {
+    res.status(400).json({ err: "One or more fields is invalid" });
+    return;
+  }
+
+  try {
+    const response = await login(email, password);
+    const { token, user } = response;
+    res.status(200).json({ token, user: serializeUser(user) });
+  } catch (err) {
+    if (err instanceof ValidationError) {
+      res.status(400).json({ err: `${err.message}` });
+      return;
+    } else if (err instanceof AuthError) {
+      res.status(401).json({ err: `${err.message}` });
+      return;
+    } else if (err instanceof InternalError) {
+      res.status(500).json({ err: `${err.message}` });
+      return;
+    } else {
+      res.status(500).json({ err: "Internal server error" });
+    }
     return;
   }
 });

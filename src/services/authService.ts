@@ -2,7 +2,7 @@ import { prisma } from "../lib/prisma";
 import { User, Prisma } from "@prisma/client";
 import { ConflictError, InternalError } from "../errors/baseError";
 
-export const existingUser = async (email: string): Promise<User | null> => {
+export const findUserByEmail = async (email: string): Promise<User | null> => {
   const normalizedEmail = email.trim().toLowerCase();
 
   try {
@@ -30,7 +30,7 @@ export const createUser = async (
       },
     });
   } catch (err) {
-    // If a race condition happens (two requests at once), Prisma will throw a unique constraint error
+    // If a race condition happens, Prisma will throw a unique constraint error
     if (
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === "P2002"
